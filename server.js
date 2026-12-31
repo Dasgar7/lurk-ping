@@ -60,7 +60,9 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "GET" && req.url === "/proxy-status") {
     try {
       const url = await smithUrl();
-      return send(res, 200, { ok: true, target: url, cachedAt: cached.at });
+      // "url" is the same value as "target": Lurk reads this endpoint the way it
+      // used to read serve/url.json, so it always follows the live tunnel.
+      return send(res, 200, { ok: true, url, target: url, cachedAt: cached.at });
     } catch (err) {
       return send(res, 503, { ok: false, error: String(err.message) });
     }
