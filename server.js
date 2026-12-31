@@ -62,11 +62,23 @@ const server = http.createServer(async (req, res) => {
   const body = chunks.length ? Buffer.concat(chunks) : undefined;
 
   try {
-    const upstream = await fetch(target + req.url, {
-      method: req.method,
-      headers,
-      body,
-    });
+    let upstream;
+    try {
+      upstream = await fetch(target + req.url, {
+        method: req.method,
+        headers,
+        body,
+      });
+    } catch (err) {
+      // The tunnel moved under us: drop the cache and try the new address once.
+      cached = { url: null, at: 0 };
+      target = await smithUrl();
+      upstream = await fetch(target + req.url, {
+        method: req.method,
+        headers,
+        body,
+      });
+    }
     const out = {};
     upstream.headers.forEach((v, k) => {
       if (["content-encoding", "transfer-encoding", "connection"].includes(k))
